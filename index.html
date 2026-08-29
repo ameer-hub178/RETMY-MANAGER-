@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Retmy Real Estate</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{colors:{gold:'#C5A880',navy:'#0F172A',cream:'#F8F7F4'}}}}</script>
+<style>body{font-family:Inter,sans-serif}.serif{font-family:'Playfair Display',serif}</style>
+</head>
+<body class="bg-cream">
+<div id="app" class="min-h-screen">
+<header class="bg-navy text-white p-4 sticky top-0 z-50">
+<div class="flex justify-between items-center max-w-6xl mx-auto">
+<div><h1 class="serif text-xl font-bold">El <span class="text-gold">Retmy</span></h1><p class="text-[9px] tracking-[0.3em] text-gold">REAL ESTATE</p></div>
+<div class="flex gap-2"><button onclick="exportCSV()" class="bg-white/10 px-3 py-1.5 rounded text-xs">Excel</button><button onclick="addNew()" class="bg-gold text-navy px-4 py-1.5 rounded text-xs font-bold">+ Add Unit</button></div>
+</div>
+</header>
+<div class="max-w-6xl mx-auto p-4">
+<div class="flex gap-2 mt-2"><button onclick="setTab('units')" id="tab-units" class="px-4 py-2 rounded-lg bg-navy text-white text-sm">Units</button><button onclick="setTab('lands')" id="tab-lands" class="px-4 py-2 rounded-lg bg-white border text-sm">Lands</button><button onclick="setTab('inst')" id="tab-inst" class="px-4 py-2 rounded-lg bg-white border text-sm">Installments</button></div>
+<input id="search" oninput="render()" placeholder="Search code, name, location..." class="w-full mt-4 p-3 rounded-xl border bg-white text-sm">
+<div id="grid" class="grid md:grid-cols-3 gap-4 mt-4"></div>
+</div>
+</div>
+<div id="modal" class="fixed inset-0 bg-black/50 hidden z-50 p-4 flex items-center justify-center"><div class="bg-white rounded-2xl p-5 w-full max-w-md"><h3 class="font-bold" id="modalTitle">Add Unit</h3><form id="form" class="grid grid-cols-2 gap-2 mt-4">
+<input name="title" required placeholder="Title" class="col-span-2 border p-2.5 rounded-lg text-sm">
+<select name="type" class="border p-2.5 rounded-lg text-sm"><option>Villa</option><option>Apartment</option><option>Penthouse</option><option>Duplex</option><option>Shop</option><option>Office</option></select>
+<select name="avail" class="border p-2.5 rounded-lg text-sm"><option>Available</option><option>Reserved</option><option>Sold</option><option>Rented</option></select>
+<input name="area" type="number" placeholder="Area sqm" class="border p-2.5 rounded-lg text-sm"><input name="price" type="number" placeholder="Price EGP" class="border p-2.5 rounded-lg text-sm">
+<input name="beds" type="number" placeholder="Beds" class="border p-2.5 rounded-lg text-sm"><input name="baths" type="number" placeholder="Baths" class="border p-2.5 rounded-lg text-sm">
+<input name="location" placeholder="Location" class="col-span-2 border p-2.5 rounded-lg text-sm">
+<input name="image" placeholder="Image URL (optional)" class="col-span-2 border p-2.5 rounded-lg text-sm">
+<textarea name="desc" placeholder="Description" class="col-span-2 border p-2.5 rounded-lg text-sm"></textarea>
+<div class="col-span-2 flex gap-2 mt-2"><button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 py-2.5 rounded-xl text-sm">Cancel</button><button class="flex-1 bg-navy text-white py-2.5 rounded-xl text-sm font-bold">Save - Auto Code</button></div>
+</form></div></div>
+<script>
+let tab='units';
+let units=JSON.parse(localStorage.getItem('retmy_units')||'null')||[
+{code:'RETMY-0001',title:'Sea View Villa - Hacienda Bay',type:'Villa',area:450,price:12500000,beds:4,baths:5,location:'North Coast',avail:'Available',desc:'Sea view',img:'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600'},
+{code:'RETMY-0002',title:'Downtown Penthouse',type:'Penthouse',area:280,price:8500000,beds:3,baths:3,location:'New Zayed',avail:'Reserved',desc:'Luxury',img:'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600'},
+];
+let lands=JSON.parse(localStorage.getItem('retmy_lands')||'null')||[
+{code:'LAND-0001',title:'Commercial Plot Zayed',area:800,ppm:15000,total:12000000,location:'Zayed',zoning:'Commercial',owner:'Ahmed Ali',avail:'Available'},
+];
+let inst=JSON.parse(localStorage.getItem('retmy_inst')||'null')||[
+{code:'INST-0001',linked:'RETMY-0001',buyer:'Youssef Samir',phone:'01223456789',total:13000000,down:2500000,monthly:166666,status:'On Track'},
+];
+function save(){localStorage.setItem('retmy_units',JSON.stringify(units));localStorage.setItem('retmy_lands',JSON.stringify(lands));localStorage.setItem('retmy_inst',JSON.stringify(inst));}
+function getNext(prefix,list){let max=0;list.forEach(i=>{let n=parseInt(i.code.split('-')[1]||0);if(n>max)max=n});return prefix+'-'+String(max+1).padStart(4,'0');}
+function setTab(t){tab=t;document.querySelectorAll('[id^=tab-]').forEach(b=>b.className='px-4 py-2 rounded-lg bg-white border text-sm');document.getElementById('tab-'+t).className='px-4 py-2 rounded-lg bg-navy text-white text-sm';render();}
+function render(){
+let q=document.getElementById('search').value.toLowerCase();
+let grid=document.getElementById('grid');grid.innerHTML='';
+if(tab==='units'){
+units.filter(u=>(u.code+u.title+u.location).toLowerCase().includes(q)).forEach(u=>{
+grid.innerHTML+=`<div class="bg-white rounded-2xl overflow-hidden border shadow-sm"><div class="h-40 bg-gray-100 relative"><img src="${u.img}" class="w-full h-full object-cover"><div class="absolute top-2 left-2 bg-navy text-white text-[10px] px-2 py-1 rounded-full">${u.code}</div><div class="absolute top-2 right-2 text-[10px] px-2 py-1 rounded-full ${u.avail==='Available'?'bg-green-500 text-white':'bg-red-500 text-white'}">${u.avail}</div></div><div class="p-3"><h3 class="font-semibold text-sm">${u.title}</h3><p class="text-xs text-gray-500">${u.location} • ${u.type}</p><p class="font-bold mt-2 text-sm">${u.price.toLocaleString()} EGP</p><div class="flex gap-1 mt-2"><button onclick="delUnit('${u.code}')" class="text-xs bg-red-50 text-red-600 px-2 py-1 rounded">Delete</button></div></div></div>`;
+});
+}else if(tab==='lands'){
+lands.filter(l=>(l.code+l.title).toLowerCase().includes(q)).forEach(l=>{
+grid.innerHTML+=`<div class="bg-white rounded-2xl p-4 border"><div class="flex justify-between"><span class="bg-navy text-white text-[10px] px-2 py-1 rounded-full">${l.code}</span><span class="text-[10px] bg-green-100 px-2 py-1 rounded-full">${l.avail}</span></div><h3 class="font-semibold mt-2 text-sm">${l.title}</h3><p class="text-xs text-gray-500">${l.location}</p><div class="bg-cream p-2 rounded-lg mt-2 flex justify-between text-sm"><span>${l.area} sqm</span><span>${l.total.toLocaleString()} EGP</span></div><button onclick="delLand('${l.code}')" class="text-xs bg-red-50 text-red-600 px-2 py-1 rounded mt-2">Delete</button></div>`;
+});
+}else{
+inst.filter(i=>(i.code+i.buyer).toLowerCase().includes(q)).forEach(i=>{
+grid.innerHTML+=`<div class="bg-white rounded-2xl p-4 border"><span class="bg-navy text-white text-[10px] px-2 py-1 rounded-full">${i.code}</span><h3 class="font-semibold mt-2 text-sm">${i.buyer}</h3><p class="text-xs">${i.linked} • ${i.phone}</p><p class="font-bold mt-2 text-sm">${i.total.toLocaleString()} EGP</p><p class="text-xs">Down: ${i.down.toLocaleString()} | Monthly: ${i.monthly.toLocaleString()}</p><span class="text-[10px] bg-green-100 px-2 py-1 rounded-full mt-2 inline-block">${i.status}</span></div>`;
+});
+}
+}
+function addNew(){document.getElementById('modalTitle').innerText='Add '+tab+' - Code: '+(tab==='units'?getNext('RETMY',units):tab==='lands'?getNext('LAND',lands):getNext('INST',inst));document.getElementById('modal').classList.remove('hidden');}
+function closeModal(){document.getElementById('modal').classList.add('hidden');}
+document.getElementById('form').onsubmit=e=>{
+e.preventDefault();let fd=new FormData(e.target);
+if(tab==='units'){let code=getNext('RETMY',units);units.push({code,title:fd.get('title'),type:fd.get('type'),area:Number(fd.get('area')),price:Number(fd.get('price')),beds:Number(fd.get('beds')),baths:Number(fd.get('baths')),location:fd.get('location'),avail:fd.get('avail'),desc:fd.get('desc'),img:fd.get('image')||'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600'});}
+else if(tab==='lands'){let code=getNext('LAND',lands);let area=Number(fd.get('area'));let price=Number(fd.get('price'));lands.push({code,title:fd.get('title'),area,ppm:10000,total:area*price,location:fd.get('location'),zoning:'Residential',owner:'Owner',avail:fd.get('avail')});}
+else{let code=getNext('INST',inst);inst.push({code,linked:'RETMY-0001',buyer:fd.get('title'),phone:'01...',total:Number(fd.get('price')),down:Number(fd.get('area')),monthly:10000,status:'On Track'});}
+save();closeModal();render();e.target.reset();
+};
+function delUnit(c){units=units.filter(u=>u.code!==c);save();render();}
+function delLand(c){lands=lands.filter(l=>l.code!==c);save();render();}
+function exportCSV(){let data=tab==='units'?units:tab==='lands'?lands:inst;if(!data.length)return alert('No data');let csv=Object.keys(data[0]).join(',')+'\n'+data.map(r=>Object.values(r).join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='el-retmy-'+tab+'.csv';a.click();}
+render();
+</script>
+</body>
+</html>
